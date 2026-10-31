@@ -250,119 +250,41 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
 
   return (
     <section
-      className={`card-section card-ai-forecast ${className}`}
+      className={`card-section card-ai-forecast forecast-dashboard-section ${className}`}
       id="forecast-dashboard"
       aria-label="Behavioral Mood & Sensory Forecast"
-      style={{
-        padding: '22px 20px',
-        margin: '14px 16px',
-        borderRadius: '24px'
-      }}
     >
-      {/* 1. SECTION HEADER (Harmonized with Z-Life Design System) */}
-      <div
-        className="section-header"
-        style={{
-          marginBottom: '20px',
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          gap: '12px'
-        }}
-      >
-        <div className="section-title-wrap" style={{ display: 'flex', alignItems: 'flex-start', gap: '14px', flex: 1, minWidth: 0 }}>
-          <div
-            className="section-icon-badge"
-            style={{
-              background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #7c3aed 100%)',
-              color: '#ffffff',
-              boxShadow: '0 6px 16px rgba(124, 58, 237, 0.35)',
-              width: '46px',
-              height: '46px',
-              borderRadius: '14px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0
-            }}
-          >
+      {/* 1. SECTION HEADER (Fully Responsive on Mobile & Desktop) */}
+      <div className="forecast-header-row">
+        <div className="forecast-header-main">
+          <div className="forecast-brain-badge">
             <Brain size={25} />
           </div>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <h2
-                className="section-title"
-                style={{
-                  fontSize: '1.25rem',
-                  fontWeight: '800',
-                  color: '#1e1b4b',
-                  fontFamily: 'var(--font-heading)',
-                  letterSpacing: '-0.01em',
-                  margin: 0,
-                  lineHeight: '1.25'
-                }}
-              >
+          <div className="forecast-title-block">
+            <div className="forecast-title-row">
+              <h2 className="forecast-main-title">
                 AI Behavioral & Mood Forecast
               </h2>
-              <span
-                style={{
-                  fontSize: '0.72rem',
-                  fontWeight: '800',
-                  color: '#6d28d9',
-                  background: '#ffffff',
-                  padding: '3px 9px',
-                  borderRadius: '999px',
-                  border: '1.5px solid #ddd6fe',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  boxShadow: '0 2px 5px rgba(109, 40, 217, 0.06)',
-                  lineHeight: '1'
-                }}
-              >
+              <span className="forecast-days-pill">
                 <Sparkles size={11} /> {daysAnalyzed}-Day Clinical Synthesis
               </span>
             </div>
-            <p
-              className="section-subtitle"
-              style={{
-                fontSize: '0.85rem',
-                color: '#64748b',
-                marginTop: '4px',
-                marginBottom: 0,
-                fontFamily: 'var(--font-body)',
-                lineHeight: '1.4'
-              }}
-            >
+            <p className="forecast-main-subtitle">
               Longitudinal autonomic trajectory & trigger prevention for <strong>{childName}</strong>
             </p>
           </div>
         </div>
 
-        {/* Action Buttons: Display Option Toggle & Refresh */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0, marginTop: '2px' }}>
+        {/* Action Buttons: Display Option Toggle & Refresh (Full-width bar on mobile) */}
+        <div className="forecast-header-actions">
           {/* Option Button to Display/Hide Analysis (Task 3 requirement) */}
           <button
             type="button"
             onClick={toggleAnalysisOption}
             id="toggle-analysis-btn"
+            className="forecast-toggle-btn"
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 13px',
-              borderRadius: 'var(--radius-full)',
-              fontSize: '0.8rem',
-              fontWeight: '700',
-              fontFamily: 'var(--font-heading)',
-              border: '1.5px solid #c4b5fd',
-              background: showAnalysis ? '#ffffff' : '#f5f3ff',
-              color: '#6d28d9',
-              cursor: 'pointer',
-              boxShadow: '0 2px 6px rgba(109, 40, 217, 0.08)',
-              transition: 'all 0.15s ease',
-              lineHeight: '1',
-              whiteSpace: 'nowrap'
+              background: showAnalysis ? '#ffffff' : '#f5f3ff'
             }}
             title={showAnalysis ? 'Hide Nervous System Analysis' : 'Display Nervous System Analysis'}
           >
@@ -387,22 +309,10 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
             onClick={() => fetchForecast(true)}
             disabled={loading || refreshing}
             id="refresh-forecast-btn"
+            className="forecast-refresh-btn"
             style={{
-              width: '38px',
-              height: '38px',
-              padding: 0,
-              borderRadius: 'var(--radius-full)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: '#ffffff',
-              color: '#6d28d9',
-              border: '1.5px solid #c4b5fd',
               cursor: loading || refreshing ? 'not-allowed' : 'pointer',
-              boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
-              transition: 'all 0.15s ease',
-              opacity: loading || refreshing ? 0.6 : 1,
-              flexShrink: 0
+              opacity: loading || refreshing ? 0.6 : 1
             }}
             title="Re-run forecast analysis on latest 30-day logs and clinical profile"
           >
@@ -498,103 +408,28 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
           {/* Card: Current Nervous System Analysis (Clean modern Tailwind CSS card as requested) */}
           {showAnalysis && (
             <div
-              className="bg-white rounded-2xl border border-purple-200/90 shadow-sm relative overflow-hidden mb-6 transition-all duration-300"
+              className="forecast-analysis-card"
               id="current-analysis-card"
-              style={{
-                background: '#ffffff',
-                border: '1.5px solid #ddd6fe',
-                borderRadius: '20px',
-                padding: '22px 24px',
-                boxShadow: '0 6px 20px -3px rgba(109, 40, 217, 0.08)'
-              }}
             >
-              {/* Card Subheader */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingBottom: '14px',
-                  marginBottom: '16px',
-                  borderBottom: '1.5px solid #f3e8ff',
-                  gap: '10px',
-                  flexWrap: 'wrap'
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span
-                    style={{
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '9px',
-                      background: '#ede9fe',
-                      color: '#7c3aed',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}
-                  >
+              {/* Card Subheader (Fully responsive title & badge) */}
+              <div className="forecast-analysis-subheader">
+                <div className="forecast-analysis-title-wrap">
+                  <span className="forecast-pulse-icon">
                     <HeartPulse size={18} />
                   </span>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-heading)',
-                      fontSize: '0.88rem',
-                      fontWeight: '800',
-                      letterSpacing: '0.04em',
-                      textTransform: 'uppercase',
-                      color: '#312e81',
-                      lineHeight: '1'
-                    }}
-                  >
+                  <span className="forecast-analysis-title-text">
                     Current Nervous System State ({daysAnalyzed}-Day Trajectory)
                   </span>
                 </div>
 
-                <span
-                  style={{
-                    fontSize: '0.74rem',
-                    fontWeight: '700',
-                    color: '#6d28d9',
-                    background: '#f5f3ff',
-                    padding: '5px 12px',
-                    borderRadius: '999px',
-                    border: '1px solid #ddd6fe',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    lineHeight: '1',
-                    flexShrink: 0
-                  }}
-                >
+                <span className="forecast-autonomic-badge">
                   <Activity size={13} /> Autonomic Synthesis
                 </span>
               </div>
 
               {/* Analysis Body - Empathetic Highlight Callout */}
-              <div
-                style={{
-                  background: 'linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%)',
-                  borderRadius: '14px',
-                  padding: '20px 22px',
-                  borderLeft: '4.5px solid #7c3aed',
-                  borderTop: '1px solid #f3e8ff',
-                  borderRight: '1px solid #f3e8ff',
-                  borderBottom: '1px solid #f3e8ff',
-                  boxShadow: 'inset 0 1px 3px rgba(124, 58, 237, 0.03)'
-                }}
-              >
-                <p
-                  style={{
-                    fontFamily: 'var(--font-body)',
-                    fontSize: '1rem',
-                    lineHeight: '1.75',
-                    color: '#1e293b',
-                    fontWeight: '500',
-                    margin: 0
-                  }}
-                >
+              <div className="forecast-analysis-body">
+                <p className="forecast-analysis-text">
                   "{data.current_analysis || 'No behavioral analysis recorded.'}"
                 </p>
               </div>
