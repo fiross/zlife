@@ -1,6 +1,6 @@
 # Daily Tracker - Neurodivergent Care & Routine Logging System
 
-A fast, mobile-first Single Page Application (SPA) designed specifically for tracking daily routines, emotional states, sleep duration, dynamic medications, sensory behaviors, and calming interventions for **Zeba** (a neurodivergent teenager).
+A fast, mobile-first Single Page Application (SPA) designed specifically for tracking daily routines, emotional states, sleep duration, dynamic medications, sensory behaviors, and calming interventions for **Alex** (a neurodivergent teenager).
 
 Built with **React 19** (Vite), a lightweight **PHP REST API** backend, and a single **MySQL database** (featuring an automatic zero-config **SQLite fallback** for local development). Fully optimized for standard shared hosting environments (such as **Hostinger**) with an app-like, zero-page-reload mobile experience.
 
@@ -8,8 +8,8 @@ Built with **React 19** (Vite), a lightweight **PHP REST API** backend, and a si
 
 ## 👧 Child Profile & Clinical Care Context
 
-This application is customized for **Zeba**:
-- **Student Profile:** Zeba, 15 years old, Grade 9 at Greenwood High.
+This application is customized for **Alex**:
+- **Student Profile:** Alex, 15 years old, Grade 9 at Greenwood High.
 - **Neurodivergent Profile:** ADHD, Autism Spectrum, and Sensory Processing differences.
 - **Key Challenges:** Auditory sensitivity (sound overload), emotional dysregulation when sleep-deprived, impulsive motor pacing, and transition stress between home and school.
 - **Sensory Needs:** Requires a structured sensory diet including joint compression (deep pressure), neutral warmth, oral sensory chewies, noise dampening, and high-protein nutrition for metabolic and neurotransmitter stability.
@@ -46,8 +46,8 @@ The application enforces a strict role-based separation:
 
 ### 2. School Drop-Off & Day Routine (Teacher at School)
 - Teacher enters passcode (`5678`).
-- Sees a clean, read-only summary for today: knows immediately how much sleep Zeba had and confirms morning medications were given.
-- If Zeba experiences sensory overload or emotional distress during class, the teacher taps the high-contrast **SENSORY SOS** button for immediate step-by-step calming protocols.
+- Sees a clean, read-only summary for today: knows immediately how much sleep Alex had and confirms morning medications were given.
+- If Alex experiences sensory overload or emotional distress during class, the teacher taps the high-contrast **SENSORY SOS** button for immediate step-by-step calming protocols.
 
 ### 3. Evening Routine (Parent at Home)
 - Parent opens today's log.
@@ -65,7 +65,7 @@ The app uses a 3x4 numeric keypad with visual dot indicators and hardware keyboa
 
 | Role | Passcode | Permissions & Safety |
 | :--- | :--- | :--- |
-| **Demo Account** | `1234` | **Fixed Demo Account:** Interactive parental preview for sample student **Alex**. All buttons and sliders are functional; **Save option is disabled** and **zero data is pulled from real logs** to protect daughter Zeba's privacy. |
+| **Demo Account** | `1234` | **Fixed Demo Account:** Interactive parental preview for sample student **Alex**. All buttons and sliders are functional; **Save option is disabled** and **zero data is pulled from real logs** to protect daughter Alex's privacy. |
 | **Parent** | `4321` | **Full Private Access:** Create, edit, and save daily logs; browse historical logs; export CSV; manage master lists, medications, profile, and passcodes. |
 | **Teacher** | `5678` | **View-Only Access:** View current and historical day summaries; access Sensory SOS emergency protocols. Editing, saving, admin settings, and CSV export are strictly blocked. |
 
@@ -75,11 +75,11 @@ The app uses a 3x4 numeric keypad with visual dot indicators and hardware keyboa
 
 ## 🧠 Core Care & Tracking Domains
 
-The application tracks 10 specialized domains tailored to Zeba's needs:
+The application tracks 10 specialized domains tailored to Alex's needs:
 
 ### 1. Sleep Duration
 - **Input:** Stepper buttons (`-` / `+` 0.5 hours) plus quick preset chips (`6h`, `7h`, `7.5h`, `8h`, `8.5h`, `9h`, `10h`).
-- **Clinical Importance:** Sleep deficit is the primary predictor of sensory sensitivity and behavioral dysregulation in Zeba.
+- **Clinical Importance:** Sleep deficit is the primary predictor of sensory sensitivity and behavioral dysregulation in Alex.
 
 ### 2. Overall Mood & Emotional State (Single Select)
 Curated pediatric cards with distinct color themes and emojis:
@@ -104,7 +104,7 @@ Curated pediatric cards with distinct color themes and emojis:
 - **Daily Toggle:** Quick tactile Yes / No switch for *"Menstruating Today?"* (defaults to `No`).
 - **Flow Intensity Dropdown & Pills:** When active, shows dropdown and quick-select pills (`Light`, `Medium`, `Heavy`), defaulting to `Medium`.
 - **Sensory & Physical Correlation:** Tracks the hormonal cycle's impact on tactile discomfort, abdominal pain, fatigue, and heightened sensory sensitivities.
-- **Teacher Mode Notification:** When active, teachers see a discreet, compassionate awareness banner highlighting that Zeba is currently on her cycle, prompting teachers to provide unhurried bathroom access, neutral warmth/heating packs, and extra hydration.
+- **Teacher Mode Notification:** When active, teachers see a discreet, compassionate awareness banner highlighting that Alex is currently on her cycle, prompting teachers to provide unhurried bathroom access, neutral warmth/heating packs, and extra hydration.
 
 ### 5. Sensory Behaviors (Multi-Select Tags)
 Identifies sensory triggers and stress indicators:
@@ -155,7 +155,7 @@ Metabolic tracking for focus and mood stability:
 
 Accessible via the prominent red/pink **SENSORY SOS** button in the header bar. Designed for immediate reference during sensory meltdowns or severe dysregulation:
 
-1. **Noise Dampening First:** Immediately place Walker's electronic earmuffs on Zeba. Reduce background classroom noise.
+1. **Noise Dampening First:** Immediately place Walker's electronic earmuffs on Alex. Reduce background classroom noise.
 2. **Proprioceptive Input (Joint Compression):** Apply firm, steady, rhythmic pressure to shoulders and elbows (10–15 seconds each).
 3. **Neutral Warmth / Cocooning:** Offer a weighted blanket or wrap her in a neutral-temperature blanket to reset the tactile sensory system.
 4. **Visual Timer:** Set a visual timer for 10 minutes. Avoid verbal demands while timer runs.
@@ -203,7 +203,7 @@ Parents can configure master options without code changes via the **Admin Config
    - Select category (Medications, Moods, Behaviors, Interventions, Activities, Exercise, Food).
    - Add new custom checklist items (e.g. newly prescribed supplements or sensory tools).
    - Toggle active/inactive (`is_active` soft-delete): hides discontinued items from daily checklists without corrupting historical logs.
-3. **Tab 3: Student Profile:** Update Zeba's Name, Age, Class/Grade, and School.
+3. **Tab 3: Student Profile:** Update Alex's Name, Age, Class/Grade, and School.
 4. **Tab 4: Passcodes:** Securely update Parent and Teacher numeric PINs with validation (minimum 4 digits).
 
 ---
@@ -260,11 +260,11 @@ CREATE TABLE users (
 ```
 
 ### 2. `master_settings`
-Zeba's core profile information, parent emails, active challenges, and diagnostic clinical summary.
+Alex's core profile information, parent emails, active challenges, and diagnostic clinical summary.
 ```sql
 CREATE TABLE master_settings (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    z_name VARCHAR(100) NOT NULL DEFAULT 'Zeba',
+    z_name VARCHAR(100) NOT NULL DEFAULT 'Alex',
     z_age INT NOT NULL DEFAULT 15,
     z_class VARCHAR(100) NOT NULL DEFAULT 'Grade 9',
     z_school VARCHAR(255) NOT NULL DEFAULT 'Greenwood High',
@@ -335,7 +335,7 @@ All API requests accept and return UTF-8 JSON. Cookies (`PHPSESSID`) maintain ro
 | `POST` | `/api/auth.php` | Public | Verify PIN (`{ passcode: "1234" }`), start session, return role. |
 | `GET` | `/api/auth.php` | Public | Check active session (`{ authenticated: bool, role: string }`). |
 | `POST` | `/api/auth.php?action=logout` | Public | Destroy session and clear authentication cookie. |
-| `GET` | `/api/settings.php` | Authenticated | Retrieve Zeba's current profile, parent notification emails, active challenges, and diagnostic summary. |
+| `GET` | `/api/settings.php` | Authenticated | Retrieve Alex's current profile, parent notification emails, active challenges, and diagnostic summary. |
 | `POST` | `/api/settings.php` | Parent | Update profile (`z_name`, `z_age`, `z_class`, `z_school`, `parent_email_1`, `parent_email_2`, `active_challenges`, `diagnostic_summary`). |
 | `GET` | `/api/lists.php` | Authenticated | Retrieve active checklist items. Pass `?all=1` for all (including inactive). |
 | `POST` | `/api/lists.php` | Parent | Add new item (`action: "add"`) or toggle active status (`action: "toggle"`). |
@@ -449,7 +449,7 @@ npm run deploy:quick
 
 ## 💡 Gemini AI Enhancement & Extension Guidelines
 
-When using Gemini to plan or implement future features for Zeba, adhere to these guidelines:
+When using Gemini to plan or implement future features for Alex, adhere to these guidelines:
 
 1. **Keep the Single-Page Ergonomics:** Never introduce full-page reloads. All mutations must use optimistic state updates with instant tactile feedback.
 2. **Respect the Dual-Role Model:**
@@ -457,7 +457,7 @@ When using Gemini to plan or implement future features for Zeba, adhere to these
    - Teachers MUST have instant 1-tap access to the **SENSORY SOS** protocols.
 3. **Preserve Timezone Integrity:** Never use `new Date().toISOString().split('T')[0]`. Always use `getLocalDateString()` from [`src/utils/date.js`](file:///Users/firos/zlife-new/src/utils/date.js).
 4. **Dynamic Checklist Architecture:** New items (medications, interventions, behaviors) should be added to `master_lists` dynamically via the Admin UI, not hardcoded into React components or SQL schemas.
-5. **High-Value Future Roadmap Ideas for Zeba:**
+5. **High-Value Future Roadmap Ideas for Alex:**
    - **Correlation Insights:** Visual charts correlating Sleep Duration with Sensory Overload incidents.
    - **Doctor/IEP Summary Generator:** 1-page printable or PDF summary for pediatrician and school IEP meetings.
    - **Quick Mood-Trend Sparklines:** Showing 7-day and 30-day emotional baseline trends.
