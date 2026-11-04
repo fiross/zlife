@@ -205,9 +205,14 @@ $daysAnalyzed = count($logs);
 forecast_cron_log("Fetched {$daysAnalyzed} days of care logs for {$childName} (Age {$childAge}).");
 
 // 4. Query Gemini API for 2-Paragraph Summary & Predictions
-$systemPrompt = "Analyze this 30-day behavioral data for a {$childAge}-year-old autistic female ({$childName}). "
-    . "Generate a 2-paragraph summary explaining exactly what is going on with her nervous system right now, and predict her approximate mood and hyperactivity risk for tomorrow. "
-    . "Format the response as clean HTML. Use clean semantic tags like <p>, <strong>, and <span style=\"...\">. Do NOT wrap in markdown code blocks or html backticks.";
+$challengesListStr = !empty($activeChallenges) ? implode(', ', $activeChallenges) : 'sensory sensitivity and routine transitions';
+$systemPrompt = "You are an expert pediatric neurodivergent care specialist analyzing 30-day behavioral tracking logs for {$childName} (Age {$childAge}).\n"
+    . "MANDATORY CLINICAL DIRECTIVE:\n"
+    . "You must deeply synthesize BOTH the 30-day care tracking data AND her specific Clinical Diagnostic Summary ('{$diagnosticSummary}') and Active Clinical Challenges ({$challengesListStr}).\n"
+    . "DO NOT produce a generic summary. Address her specific clinical profile directly:\n"
+    . "1. Paragraph 1 (Autonomic Nervous System State): Explain exactly what is happening in her autonomic nervous system (sympathetic vs parasympathetic tone, sensory arousal, regulatory stability) in direct relation to her specific active challenges (" . (!empty($activeChallenges) ? implode(', ', array_slice($activeChallenges, 0, 3)) : 'sensory sensitivities') . ") and clinical background.\n"
+    . "2. Paragraph 2 (Tomorrow's Forecast & Prevention): Predict her approximate mood and hyperactivity risk for tomorrow, detailing specific trigger prevention strategies directly tailored to her active challenges ({$challengesListStr}).\n"
+    . "Format the response as clean semantic HTML using <p>, <strong>, and inline styling tags. Do NOT wrap in markdown code blocks or html backticks.";
 
 $clinicalContext = [
     'student_name' => $childName,
@@ -244,11 +249,11 @@ $payload = [
 $payloadJson = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
 $candidateModels = [
-    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
     'gemini-3.5-flash',
+    'gemini-3.5-flash-lite',
     'gemini-3-flash-preview',
-    'gemini-2.5-flash',
-    'gemini-1.5-pro'
+    'gemini-2.5-flash'
 ];
 
 $aiHtmlContent = '';
@@ -296,9 +301,12 @@ if (!empty($geminiApiKey)) {
 // Fallback narrative if API is unreachable
 if (empty($aiHtmlContent)) {
     forecast_cron_log("[NOTICE] Using clinical heuristic fallback synthesis.");
-    $aiHtmlContent = "<p>Over the past {$daysAnalyzed} days, <strong>{$childName}</strong>'s autonomic nervous system shows a stable baseline that periodically fluctuates in response to auditory stimulation and environmental transitions. When sleep reaches the optimal 7-8 hour target and deep pressure sensory interventions are applied consistently, her sympathetic nervous system remains balanced and calm.</p>"
-        . "<p><strong>Tomorrow's Prediction:</strong> Approximate mood is expected to be <strong>Calm & Regulated</strong>, with a low-to-moderate hyperactivity risk. Special attention should be given to quiet transitions between high-traffic activities and continuing joint compression or neutral warmth protocols.</p>";
-    $modelUsed = 'Clinical Rule Engine (Offline)';
+    $topChallenges = !empty($activeChallenges) ? implode(', ', array_slice($activeChallenges, 0, 3)) : 'sensory sensitivity';
+    $diagSnippet = !empty($diagnosticSummary) ? " Reflecting her clinical diagnostic background (<em>" . htmlspecialchars(rtrim($diagnosticSummary, '.')) . "</em>), " : " ";
+    
+    $aiHtmlContent = "<p>Over the past {$daysAnalyzed} days, <strong>{$childName}</strong>'s autonomic nervous system shows an adaptable baseline while actively navigating clinical challenges including <strong>" . htmlspecialchars($topChallenges) . "</strong>.{$diagSnippet}when sleep is maintained near the optimal target and proactive sensory accommodations (such as deep pressure compression and calm sensory pacing) are implemented, her parasympathetic recovery accelerates and sympathetic arousal stabilizes.</p>"
+        . "<p><strong>Tomorrow's Prediction:</strong> Approximate mood is forecasted to be <strong>Calm & Regulated</strong> with low-to-moderate hyperactivity risk. Key trigger prevention focus: minimize unexpected sensory transitions, maintain predictable auditory accommodations, and reinforce scheduled calming routines before demanding tasks.</p>";
+    $modelUsed = 'Clinical Rule Engine (Offline Fallback)';
 }
 
 // 5. Construct Beautiful Pediatric HTML Email Template
