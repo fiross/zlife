@@ -2416,8 +2416,327 @@ h1, h2, h3, h4, h5, h6 {
   box-shadow: 0 8px 20px -2px rgba(109, 40, 217, 0.12) !important;
 }
 
+/* ========================================================
+   AI BEHAVIORAL FORECAST DASHBOARD (Responsive Mobile Styling)
+   ======================================================== */
+.forecast-dashboard-section {
+  padding: 22px 20px;
+  margin: 14px 16px;
+  border-radius: 24px;
+}
+
+.forecast-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.forecast-header-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  flex: 1;
+  min-width: 0;
+}
+
+.forecast-brain-badge {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #7c3aed 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.forecast-title-block {
+  min-width: 0;
+  flex: 1;
+}
+
+.forecast-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.forecast-main-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1e1b4b;
+  font-family: var(--font-heading);
+  letter-spacing: -0.01em;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.forecast-days-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #6d28d9;
+  background: #ffffff;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid #ddd6fe;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 2px 5px rgba(109, 40, 217, 0.06);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.forecast-main-subtitle {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin-top: 5px;
+  margin-bottom: 0;
+  font-family: var(--font-body);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.forecast-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.forecast-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-family: var(--font-heading);
+  border: 1.5px solid #c4b5fd;
+  color: #6d28d9;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(109, 40, 217, 0.08);
+  transition: all 0.15s ease;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.forecast-refresh-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #6d28d9;
+  border: 1.5px solid #c4b5fd;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.forecast-analysis-card {
+  background: #ffffff;
+  border: 1.5px solid #ddd6fe;
+  border-radius: 20px;
+  padding: 22px 24px;
+  box-shadow: 0 6px 20px -3px rgba(109, 40, 217, 0.08);
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.forecast-analysis-subheader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1.5px solid #f3e8ff;
+  gap: 10px;
+}
+
+.forecast-analysis-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.forecast-pulse-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #ede9fe;
+  color: #7c3aed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.forecast-analysis-title-text {
+  font-family: var(--font-heading);
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #312e81;
+  line-height: 1.35;
+}
+
+.forecast-autonomic-badge {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #6d28d9;
+  background: #f5f3ff;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #ddd6fe;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.forecast-analysis-body {
+  background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%);
+  border-radius: 14px;
+  padding: 20px 22px;
+  border-left: 4.5px solid #7c3aed;
+  border-top: 1px solid #f3e8ff;
+  border-right: 1px solid #f3e8ff;
+  border-bottom: 1px solid #f3e8ff;
+  box-shadow: inset 0 1px 3px rgba(124, 58, 237, 0.03);
+}
+
+.forecast-analysis-text {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.75;
+  color: #1e293b;
+  font-weight: 500;
+  margin: 0;
+  word-break: break-word;
+}
+
+/* Responsive Breakpoints: Tablet & Mobile */
 @media (max-width: 680px) {
   .forecast-cards-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .forecast-dashboard-section {
+    padding: 16px 12px !important;
+    margin: 10px 8px !important;
+    border-radius: 20px !important;
+  }
+
+  .forecast-header-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .forecast-header-main {
+    width: 100%;
+    gap: 12px;
+  }
+
+  .forecast-brain-badge {
+    width: 42px;
+    height: 42px;
+  }
+
+  .forecast-main-title {
+    font-size: 1.12rem;
+    line-height: 1.3;
+  }
+
+  .forecast-days-pill {
+    font-size: 0.68rem;
+    padding: 2px 8px;
+  }
+
+  .forecast-main-subtitle {
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  .forecast-header-actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 0;
+    padding-top: 10px;
+    border-top: 1px dashed #ddd6fe;
+  }
+
+  .forecast-toggle-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 9px 12px !important;
+    font-size: 0.8rem !important;
+  }
+
+  .forecast-refresh-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .forecast-analysis-card {
+    padding: 16px 14px !important;
+    border-radius: 16px !important;
+    margin-bottom: 18px !important;
+  }
+
+  .forecast-analysis-subheader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+
+  .forecast-analysis-title-wrap {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .forecast-analysis-title-text {
+    font-size: 0.8rem;
+    line-height: 1.35;
+    letter-spacing: 0.02em;
+  }
+
+  .forecast-autonomic-badge {
+    align-self: flex-start;
+    font-size: 0.7rem;
+    padding: 3px 10px;
+  }
+
+  .forecast-analysis-body {
+    padding: 14px 14px !important;
+  }
+
+  .forecast-analysis-text {
+    font-size: 0.92rem;
+    line-height: 1.65;
   }
 }

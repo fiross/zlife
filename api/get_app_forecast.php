@@ -243,9 +243,17 @@ if (!$forceRefresh && file_exists($cacheFile)) {
 }
 
 // 5. System prompt incorporating 30-day longitudinal data, active challenges & diagnostic summary
-$systemPrompt = "You are an expert pediatric neurodivergent care specialist. "
-    . "Analyze the 30-day longitudinal behavioral data together with the individual's diagnostic profile and active challenges. "
-    . "Return EXCLUSIVELY a JSON object with two keys: 'current_analysis' (a short 2-3 sentence string explaining her autonomic nervous system state, synthesized across the 30-day trajectory, sleep stability, and active clinical challenges) and 'mood_forecast' (an array of 3 objects representing the next 3 days, with keys 'day', 'predicted_mood', and 'primary_trigger_risk' specifically tailored to her known triggers and active challenges).";
+$challengesListStr = !empty($activeChallenges) ? implode(', ', $activeChallenges) : 'sensory sensitivity and routine transitions';
+$systemPrompt = "You are an expert pediatric neurodivergent care specialist analyzing longitudinal care tracking for {$childName} (Age {$childAge}).\n"
+    . "MANDATORY CLINICAL DIRECTIVE:\n"
+    . "You must deeply synthesize BOTH the 30-day tracking data AND her specific Clinical Diagnostic Summary ('{$diagnosticSummary}') and Active Clinical Challenges ({$challengesListStr}).\n"
+    . "DO NOT return a generic summary. In 'current_analysis', you MUST explicitly explain how her autonomic nervous system state (sympathetic vs parasympathetic tone, sensory arousal, sensory threshold, regulation stability) is currently functioning in direct relation to her specific active challenges (e.g. " . (!empty($activeChallenges) ? implode(', ', array_slice($activeChallenges, 0, 3)) : 'sensory sensitivities') . ") and clinical background.\n"
+    . "Return EXCLUSIVELY a JSON object with two keys:\n"
+    . "1. 'current_analysis': A comprehensive 2-4 sentence clinical synthesis explaining her current autonomic nervous system state, explicitly incorporating her diagnostic profile and active challenges.\n"
+    . "2. 'mood_forecast': An array of 3 objects for the next 3 days, with keys:\n"
+    . "   - 'day': String day name (e.g. 'Sunday')\n"
+    . "   - 'predicted_mood': Empathetic mood classification (e.g. 'Calm & Regulated', 'Sensory Fatigue', 'Happy & Engaged')\n"
+    . "   - 'primary_trigger_risk': A specific trigger prevention warning directly tailored to her active challenges ({$challengesListStr}).";
 
 $clinicalContext = [
     'student_name' => $childName,
@@ -285,11 +293,11 @@ $payloadJson = json_encode($payload);
 $preferredModel = getenv('GEMINI_MODEL') ?: ($envVars['GEMINI_MODEL'] ?? null);
 $candidateModels = array_values(array_unique(array_filter([
     $preferredModel,
-    'gemini-3.5-flash-lite',
+    'gemini-3.8-flash',
     'gemini-3.5-flash',
+    'gemini-3.5-flash-lite',
     'gemini-3-flash-preview',
-    'gemini-1.5-pro',
-    'gemini-pro-latest'
+    'gemini-2.5-flash'
 ])));
 
 $forecastResult = null;
@@ -341,19 +349,36 @@ if (!empty($geminiApiKey)) {
     }
 }
 
-// 6. Fallback Response (if Gemini is unavailable, rate-limited, or key is missing)
+// 6. Dynamic Fallback Response (if Gemini is unavailable, rate-limited, or key is missing)
 if (!$forecastResult) {
     $recentSleep = !empty($logs) ? array_sum(array_column($logs, 'sleep_hours')) / count($logs) : 8.0;
     $recentMoods = !empty($logs) ? array_column($logs, 'mood') : ['Calm'];
     $hadOverload = in_array('Sensory Overload', $recentMoods) || in_array('Aggressive', $recentMoods);
+    $hadAnxiety = in_array('Anxiety', $recentMoods) || in_array('Tense', $recentMoods);
 
-    $stateText = $hadOverload 
-        ? "Across the 30-day tracking history, her nervous system demonstrates heightened auditory sensitivity during classroom transitions, but regular sleep routines and deep pressure joint compression consistently accelerate autonomic recovery."
-        : "Over the last 30 days, her nervous system exhibits strong baseline regulation with consistent sleep duration and proactive sensory accommodations mitigating potential routine change triggers.";
+    $challengesNarrative = !empty($activeChallenges) 
+        ? implode(', ', array_slice($activeChallenges, 0, 3))
+        : 'sensory processing and transition sensitivity';
+
+    $diagnosticSnippet = !empty($diagnosticSummary)
+        ? " In alignment with her clinical diagnostic context (\"" . rtrim($diagnosticSummary, '.') . "\"), "
+        : " Based on her pediatric clinical profile, ";
+
+    if ($hadOverload) {
+        $stateText = "Across the 30-day tracking history, {$childName}'s autonomic nervous system shows episodic sympathetic elevation related to active challenges including {$challengesNarrative}.{$diagnosticSnippet}recent sensory overload markers emphasize the importance of quiet transitions and proactive sensory decompression to facilitate parasympathetic recovery.";
+    } elseif ($hadAnxiety) {
+        $stateText = "Over the past 30 days, {$childName}'s nervous system demonstrates moderate sensory tension around {$challengesNarrative}.{$diagnosticSnippet}structured task timers and reassuring routine continuity remain vital for keeping autonomic arousal within a calm window.";
+    } else {
+        $stateText = "Over the 30-day tracking history, {$childName}'s autonomic nervous system demonstrates resilient baseline regulation across active challenges including {$challengesNarrative}.{$diagnosticSnippet}consistent sleep stability and structured sensory accommodations are actively keeping her sympathetic arousal regulated.";
+    }
 
     $day1Name = date('l', strtotime('+1 day'));
     $day2Name = date('l', strtotime('+2 days'));
     $day3Name = date('l', strtotime('+3 days'));
+
+    $primaryRisk1 = !empty($activeChallenges[0]) ? "Sensory sensitivity and autonomic fatigue related to {$activeChallenges[0]}" : 'Auditory transition noise in high-traffic settings';
+    $primaryRisk2 = !empty($activeChallenges[1]) ? "Environmental friction and {$activeChallenges[1]}" : 'Unplanned task-switching and routine changes';
+    $primaryRisk3 = !empty($activeChallenges[2]) ? "Autonomic fatigue involving {$activeChallenges[2]}" : 'Sensory fatigue following extended group activity';
 
     $forecastResult = [
         'current_analysis' => $stateText,
@@ -361,17 +386,17 @@ if (!$forecastResult) {
             [
                 'day' => $day1Name,
                 'predicted_mood' => $hadOverload ? 'Sensitive / Calm' : 'Calm & Engaged',
-                'primary_trigger_risk' => 'Auditory transition noise in high-traffic corridors'
+                'primary_trigger_risk' => $primaryRisk1
             ],
             [
                 'day' => $day2Name,
-                'predicted_mood' => 'Happy',
-                'primary_trigger_risk' => 'Task-switching and unplanned visual routine changes'
+                'predicted_mood' => 'Happy & Regulated',
+                'primary_trigger_risk' => $primaryRisk2
             ],
             [
                 'day' => $day3Name,
                 'predicted_mood' => 'Regulated',
-                'primary_trigger_risk' => 'Sensory fatigue following extended gross motor activity'
+                'primary_trigger_risk' => $primaryRisk3
             ]
         ],
         'active_challenges' => $activeChallenges,

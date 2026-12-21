@@ -232,113 +232,113 @@ export default function App() {
   return (
     <>
       <div className="app-container" id="app-root">
-      {/* Header */}
-      <Header
-        settings={settings}
-        role={role}
-        activeView={activeView}
-        onToggleForecast={() => setActiveView((v) => (v === 'forecast' ? 'logger' : 'forecast'))}
-        onOpenAdmin={() => handleOpenAdmin('lists')}
-        onOpenHistory={() => handleOpenAdmin('history')}
-        onOpenSOS={() => setSosOpen(true)}
-        onLogout={handleLogout}
-      />
+        {/* Header */}
+        <Header
+          settings={settings}
+          role={role}
+          activeView={activeView}
+          onToggleForecast={() => setActiveView((v) => (v === 'forecast' ? 'logger' : 'forecast'))}
+          onOpenAdmin={() => handleOpenAdmin('lists')}
+          onOpenHistory={() => handleOpenAdmin('history')}
+          onOpenSOS={() => setSosOpen(true)}
+          onLogout={handleLogout}
+        />
 
-      {/* View Switcher Tabs: Daily Logger vs AI Forecast */}
-      <div className="view-mode-tabs" role="tablist" aria-label="Dashboard Views">
-        <button
-          type="button"
-          onClick={() => setActiveView('logger')}
-          className={`tab-pill-btn ${activeView === 'logger' ? 'is-active' : ''}`}
-          id="view-tab-logger"
-          role="tab"
-          aria-selected={activeView === 'logger'}
-        >
-          <Calendar size={15} />
-          <span>Daily Care Log</span>
-        </button>
+        {/* View Switcher Tabs: Daily Logger vs AI Forecast */}
+        <div className="view-mode-tabs" role="tablist" aria-label="Dashboard Views">
+          <button
+            type="button"
+            onClick={() => setActiveView('logger')}
+            className={`tab-pill-btn ${activeView === 'logger' ? 'is-active' : ''}`}
+            id="view-tab-logger"
+            role="tab"
+            aria-selected={activeView === 'logger'}
+          >
+            <Calendar size={15} />
+            <span>Daily Care Log</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveView('forecast')}
-          className={`tab-pill-btn ${activeView === 'forecast' ? 'is-active' : ''}`}
-          id="view-tab-forecast"
-          role="tab"
-          aria-selected={activeView === 'forecast'}
-        >
-          <Sparkles size={15} />
-          <span>AI Behavioral Forecast</span>
-          <span className="badge-new-glow">AI</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('forecast')}
+            className={`tab-pill-btn ${activeView === 'forecast' ? 'is-active' : ''}`}
+            id="view-tab-forecast"
+            role="tab"
+            aria-selected={activeView === 'forecast'}
+          >
+            <Sparkles size={15} />
+            <span>AI Behavioral Forecast</span>
+            <span className="badge-new-glow">AI</span>
+          </button>
+        </div>
+
+        {activeView === 'forecast' ? (
+          <ForecastDashboard childName={settings?.z_name || 'Zeba'} />
+        ) : (
+          <>
+            {/* Date Navigation */}
+            <DateNavigator
+              selectedDate={selectedDate}
+              onDateChange={setSelectedDate}
+            />
+
+            {/* Main Logging Dashboard */}
+            {logLoading ? (
+              <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                Loading log for {selectedDate}...
+              </div>
+            ) : (
+              <LogDashboard
+                log={log}
+                masterLists={masterLists}
+                role={role}
+                settings={settings}
+                onUpdateField={handleUpdateField}
+                onToggleArrayItem={handleToggleArrayItem}
+                onSave={handleSaveLog}
+                saving={saving}
+                lastSavedAt={lastSavedAt}
+              />
+            )}
+          </>
+        )}
+
+        {/* Toast Feedback */}
+        {toastMessage && (
+          <div className="toast-notice" id="toast-message">
+            <CheckCircle2 size={18} color="#10b981" />
+            <span>{toastMessage}</span>
+          </div>
+        )}
       </div>
 
-      {activeView === 'forecast' ? (
-        <ForecastDashboard childName={settings?.z_name || 'Zeba'} />
-      ) : (
-        <>
-          {/* Date Navigation */}
-          <DateNavigator
-            selectedDate={selectedDate}
-            onDateChange={setSelectedDate}
-          />
-
-          {/* Main Logging Dashboard */}
-          {logLoading ? (
-            <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Loading log for {selectedDate}...
-            </div>
-          ) : (
-            <LogDashboard
-              log={log}
-              masterLists={masterLists}
-              role={role}
-              settings={settings}
-              onUpdateField={handleUpdateField}
-              onToggleArrayItem={handleToggleArrayItem}
-              onSave={handleSaveLog}
-              saving={saving}
-              lastSavedAt={lastSavedAt}
-            />
-          )}
-        </>
+      {/* Admin & History Modal - Portaled to document.body for true viewport centering */}
+      {(role === 'parent' || role === 'demo') && adminOpen && createPortal(
+        <AdminModal
+          isOpen={adminOpen}
+          onClose={() => setAdminOpen(false)}
+          currentSettings={settings}
+          onSettingsUpdated={setSettings}
+          onListsUpdated={loadMasterData}
+          onSelectDate={(date) => {
+            setSelectedDate(date);
+            setAdminOpen(false);
+          }}
+          initialTab={adminTab}
+          isDemo={role === 'demo'}
+        />,
+        document.body
       )}
 
-      {/* Toast Feedback */}
-      {toastMessage && (
-        <div className="toast-notice" id="toast-message">
-          <CheckCircle2 size={18} color="#10b981" />
-          <span>{toastMessage}</span>
-        </div>
+      {/* Sensory SOS Modal - Portaled to document.body */}
+      {sosOpen && createPortal(
+        <SensorySOSModal
+          isOpen={sosOpen}
+          onClose={() => setSosOpen(false)}
+          childName={settings?.z_name || 'your child'}
+        />,
+        document.body
       )}
-    </div>
-
-    {/* Admin & History Modal - Portaled to document.body for true viewport centering */}
-    {(role === 'parent' || role === 'demo') && adminOpen && createPortal(
-      <AdminModal
-        isOpen={adminOpen}
-        onClose={() => setAdminOpen(false)}
-        currentSettings={settings}
-        onSettingsUpdated={setSettings}
-        onListsUpdated={loadMasterData}
-        onSelectDate={(date) => {
-          setSelectedDate(date);
-          setAdminOpen(false);
-        }}
-        initialTab={adminTab}
-        isDemo={role === 'demo'}
-      />,
-      document.body
-    )}
-
-    {/* Sensory SOS Modal - Portaled to document.body */}
-    {sosOpen && createPortal(
-      <SensorySOSModal
-        isOpen={sosOpen}
-        onClose={() => setSosOpen(false)}
-        childName={settings?.z_name || 'your child'}
-      />,
-      document.body
-    )}
-  </>
+    </>
   );
 }
