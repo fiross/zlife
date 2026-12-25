@@ -14,7 +14,8 @@ import {
   HeartPulse,
   Info,
   Activity,
-  FileText
+  Moon,
+  CheckCircle2
 } from 'lucide-react';
 
 /**
@@ -138,9 +139,10 @@ function getMoodVisuals(mood = '') {
 /**
  * Helper to assess risk severity for empathetic iconography
  */
-function getRiskVisuals(risk = '') {
+function getRiskVisuals(risk = '', riskLevel = '') {
+  const level = (riskLevel || '').toLowerCase();
   const r = risk.toLowerCase();
-  if (r.includes('low') || r.includes('none') || r.includes('minimal')) {
+  if (level === 'low' || (!level && (r.includes('low') || r.includes('none') || r.includes('minimal')))) {
     return {
       icon: ShieldCheck,
       color: '#059669',
@@ -149,13 +151,13 @@ function getRiskVisuals(risk = '') {
       tag: 'Low Risk'
     };
   }
-  if (r.includes('high') || r.includes('severe') || r.includes('overload') || r.includes('meltdown')) {
+  if (level === 'high' || (!level && (r.includes('high') || r.includes('severe') || r.includes('overload') || r.includes('meltdown')))) {
     return {
       icon: ShieldAlert,
       color: '#e11d48',
       bg: '#fff1f2',
       border: '#fecdd3',
-      tag: 'Watch Alert'
+      tag: 'High Risk'
     };
   }
   return {
@@ -163,13 +165,14 @@ function getRiskVisuals(risk = '') {
     color: '#d97706',
     bg: '#fffbeb',
     border: '#fde68a',
-    tag: 'Caution'
+    tag: 'Moderate'
   };
 }
 
 /**
  * ForecastDashboard Component
- * 30-Day Longitudinal Synthesis incorporating active_challenges and diagnostic_summary.
+ * 90-Day (3-Month) Longitudinal Synthesis that uses active_challenges and
+ * diagnostic_summary analytically rather than echoing them verbatim.
  */
 export default function ForecastDashboard({ childName = 'Zeba', className = '' }) {
   const [data, setData] = useState(null);
@@ -220,14 +223,22 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
         throw new Error(`HTTP Error ${response.status}`);
       }
 
+      const headerSource = response.headers.get('X-Forecast-Source');
+      const headerModel = response.headers.get('X-Forecast-Model');
       const json = await response.json();
 
       const normalized = {
         current_analysis: json.current_analysis ?? json.data?.current_analysis ?? '',
+        key_findings: json.key_findings ?? json.data?.key_findings ?? [],
         mood_forecast: json.mood_forecast ?? json.data?.mood_forecast ?? [],
         active_challenges: json.active_challenges ?? json.data?.active_challenges ?? [],
-        diagnostic_summary: json.diagnostic_summary ?? json.data?.diagnostic_summary ?? '',
-        days_analyzed: json.days_analyzed ?? json.data?.days_analyzed ?? 30
+        days_analyzed: json.days_analyzed ?? json.data?.days_analyzed ?? 0,
+        period_days: json.period_days ?? json.data?.period_days ?? 90,
+        date_range: json.date_range ?? json.data?.date_range ?? null,
+        key_metrics: json.key_metrics ?? json.data?.key_metrics ?? null,
+        forecast_source: json.forecast_source ?? headerSource ?? 'gemini',
+        model_used: json.model_used ?? headerModel ?? '',
+        fallback_reason: json.fallback_reason ?? null
       };
 
       setData(normalized);
@@ -244,9 +255,12 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
     fetchForecast(false);
   }, [fetchForecast]);
 
-  const activeChallenges = data?.active_challenges || [];
-  const diagnosticSummary = data?.diagnostic_summary || '';
-  const daysAnalyzed = data?.days_analyzed || 30;
+  const keyFindings = data?.key_findings || [];
+  const keyMetrics = data?.key_metrics || null;
+  const daysAnalyzed = data?.days_analyzed ?? 0;
+  const periodDays = data?.period_days ?? 90;
+  const isFallback = data?.forecast_source === 'heuristic-fallback';
+  const dateRange = data?.date_range;
 
   return (
     <section
@@ -266,11 +280,11 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
                 AI Behavioral & Mood Forecast
               </h2>
               <span className="forecast-days-pill">
-                <Sparkles size={11} /> {daysAnalyzed}-Day Clinical Synthesis
+                <Sparkles size={11} /> {periodDays}-Day ({daysAnalyzed} Logs) Synthesis
               </span>
             </div>
             <p className="forecast-main-subtitle">
-              Longitudinal autonomic trajectory & trigger prevention for <strong>{childName}</strong>
+              3-month autonomic trajectory & trigger prevention for <strong>{childName}</strong>
             </p>
           </div>
         </div>
@@ -314,7 +328,7 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
               cursor: loading || refreshing ? 'not-allowed' : 'pointer',
               opacity: loading || refreshing ? 0.6 : 1
             }}
-            title="Re-run forecast analysis on latest 30-day logs and clinical profile"
+            title="Re-run forecast analysis on latest 90-day (3-month) logs and clinical profile"
           >
             <RefreshCw
               size={15}
@@ -405,99 +419,176 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
       {/* 4. MAIN CONTENT AREA */}
       {data && !loading && (
         <div>
-          {/* Card: Current Nervous System Analysis (Clean modern Tailwind CSS card as requested) */}
+          {/* Fallback Warning Banner if Gemini API is unavailable / key rejected */}
+          {isFallback && (
+            <div
+              style={{
+                background: '#fffbeb',
+                border: '1.5px solid #fde68a',
+                borderRadius: '14px',
+                padding: '12px 16px',
+                marginBottom: '16px',
+                color: '#92400e',
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: '10px',
+                fontSize: '0.8rem',
+                lineHeight: '1.45'
+              }}
+              role="alert"
+            >
+              <AlertTriangle size={18} style={{ color: '#d97706', flexShrink: 0, marginTop: '1px' }} />
+              <div>
+                <strong style={{ display: 'block', marginBottom: '2px' }}>
+                  Live Gemini AI unavailable — showing data-driven heuristic analysis
+                </strong>
+                <span>
+                  {data.fallback_reason || 'Check GEMINI_API_KEY configuration in .env.'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Card: Current Nervous System Analysis */}
           {showAnalysis && (
             <div
               className="forecast-analysis-card"
               id="current-analysis-card"
             >
-              {/* Card Subheader (Fully responsive title & badge) */}
+              {/* Card Subheader */}
               <div className="forecast-analysis-subheader">
                 <div className="forecast-analysis-title-wrap">
                   <span className="forecast-pulse-icon">
                     <HeartPulse size={18} />
                   </span>
                   <span className="forecast-analysis-title-text">
-                    Current Nervous System State ({daysAnalyzed}-Day Trajectory)
+                    Current Nervous System State ({periodDays}-Day Trajectory)
                   </span>
                 </div>
 
-                <span className="forecast-autonomic-badge">
-                  <Activity size={13} /> Autonomic Synthesis
+                <span
+                  className="forecast-autonomic-badge"
+                  style={isFallback ? { background: '#fef3c7', color: '#92400e', borderColor: '#fde68a' } : undefined}
+                >
+                  <Activity size={13} /> {isFallback ? 'Heuristic Mode' : (data.model_used || 'Gemini Synthesis')}
                 </span>
               </div>
 
-              {/* Analysis Body - Empathetic Highlight Callout */}
+              {/* Analysis Body - Clinical Synthesis */}
               <div className="forecast-analysis-body">
                 <p className="forecast-analysis-text">
-                  "{data.current_analysis || 'No behavioral analysis recorded.'}"
+                  {data.current_analysis || 'No behavioral analysis recorded.'}
                 </p>
               </div>
 
-              {/* Active Clinical Challenges Tags */}
-              {activeChallenges.length > 0 && (
-                <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid #f3e8ff' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-                    <ShieldAlert size={14} style={{ color: '#7c3aed' }} />
+              {/* Computed 90-Day vs 7-Day Trend Metrics */}
+              {keyMetrics && daysAnalyzed > 0 && (
+                <div
+                  style={{
+                    marginTop: '14px',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))',
+                    gap: '8px'
+                  }}
+                >
+                  {keyMetrics.avg_sleep_90d !== null && (
+                    <div
+                      style={{
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '12px',
+                        padding: '10px 12px'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.68rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>
+                        <Moon size={12} color="#6366f1" /> Sleep (7d vs 90d)
+                      </div>
+                      <div style={{ fontSize: '0.96rem', fontWeight: '800', color: '#0f172a', marginTop: '3px' }}>
+                        {keyMetrics.avg_sleep_7d ?? keyMetrics.avg_sleep_90d}h
+                        <span style={{ fontSize: '0.72rem', fontWeight: '600', color: '#64748b', marginLeft: '5px' }}>
+                          vs {keyMetrics.avg_sleep_90d}h
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  <div
+                    style={{
+                      background: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '12px',
+                      padding: '10px 12px'
+                    }}
+                  >
+                    <div style={{ fontSize: '0.68rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>
+                      Overload (Last 7d)
+                    </div>
+                    <div style={{ fontSize: '0.96rem', fontWeight: '800', color: keyMetrics.recent_7d_overload_days >= 2 ? '#e11d48' : '#059669', marginTop: '3px' }}>
+                      {keyMetrics.recent_7d_overload_days ?? 0} day{keyMetrics.recent_7d_overload_days === 1 ? '' : 's'}
+                    </div>
+                  </div>
+
+                  {keyMetrics.top_behavior && (
+                    <div
+                      style={{
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '12px',
+                        padding: '10px 12px'
+                      }}
+                    >
+                      <div style={{ fontSize: '0.68rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>
+                        Top Sensory Cue
+                      </div>
+                      <div style={{ fontSize: '0.84rem', fontWeight: '800', color: '#5b21b6', marginTop: '3px' }}>
+                        {keyMetrics.top_behavior}
+                      </div>
+                    </div>
+                  )}
+
+                  {keyMetrics.top_intervention && (
+                    <div
+                      style={{
+                        background: '#f8fafc',
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '12px',
+                        padding: '10px 12px'
+                      }}
+                    >
+                      <div style={{ fontSize: '0.68rem', fontWeight: '800', color: '#64748b', textTransform: 'uppercase' }}>
+                        Top Support Used
+                      </div>
+                      <div style={{ fontSize: '0.84rem', fontWeight: '800', color: '#0f766e', marginTop: '3px' }}>
+                        {keyMetrics.top_intervention}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Key Data-Backed Findings from 90-Day Logs */}
+              {keyFindings.length > 0 && (
+                <div style={{ marginTop: '14px', paddingTop: '12px', borderTop: '1px solid #f3e8ff' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '7px' }}>
+                    <CheckCircle2 size={14} style={{ color: '#6d28d9' }} />
                     <span
                       style={{
                         fontFamily: 'var(--font-heading)',
-                        fontSize: '0.76rem',
+                        fontSize: '0.74rem',
                         fontWeight: '800',
                         color: '#4338ca',
                         textTransform: 'uppercase',
                         letterSpacing: '0.04em'
                       }}
                     >
-                      Active Clinical Challenges Considered
+                      Key Patterns Found in Logs
                     </span>
                   </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {activeChallenges.map((challenge, i) => (
-                      <span
-                        key={i}
-                        style={{
-                          fontSize: '0.74rem',
-                          fontWeight: '700',
-                          padding: '4px 11px',
-                          borderRadius: '999px',
-                          background: '#ede9fe',
-                          color: '#5b21b6',
-                          border: '1px solid #ddd6fe',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '4px'
-                        }}
-                      >
-                        <span style={{ fontSize: '0.9em', color: '#7c3aed' }}>•</span>
-                        {challenge}
-                      </span>
+                  <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '0.8rem', color: '#334155', lineHeight: '1.5', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {keyFindings.map((finding, i) => (
+                      <li key={i}>{finding}</li>
                     ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Diagnostic Profile Context */}
-              {diagnosticSummary && (
-                <div
-                  style={{
-                    marginTop: '12px',
-                    background: 'rgba(248, 250, 252, 0.85)',
-                    borderRadius: '10px',
-                    padding: '10px 14px',
-                    border: '1px dashed #cbd5e1',
-                    fontSize: '0.78rem',
-                    color: '#475569',
-                    lineHeight: '1.45',
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '8px'
-                  }}
-                >
-                  <FileText size={15} style={{ color: '#6366f1', flexShrink: 0, marginTop: '2px' }} />
-                  <div>
-                    <strong style={{ color: '#1e293b' }}>Clinical Diagnostic Summary:</strong> {diagnosticSummary}
-                  </div>
+                  </ul>
                 </div>
               )}
 
@@ -515,7 +606,8 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
               >
                 <Info size={15} style={{ color: '#7c3aed', flexShrink: 0, marginTop: '2px' }} />
                 <span>
-                  Synthesized by Gemini AI from {daysAnalyzed}-day longitudinal care logs, active sensory challenges, and pediatric diagnostic profile.
+                  {isFallback ? 'Computed by local heuristic analyzer' : `Synthesized by ${data.model_used || 'Gemini AI'}`} using {daysAnalyzed} logged days
+                  {dateRange?.from && dateRange?.to ? ` (${dateRange.from} to ${dateRange.to})` : ''} interpreted through your saved clinical profile and active challenges.
                 </span>
               </div>
             </div>
@@ -622,9 +714,9 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
             <div className="forecast-cards-grid">
               {(data.mood_forecast || []).map((item, idx) => {
                 const moodStyle = getMoodVisuals(item.predicted_mood);
-                const riskStyle = getRiskVisuals(item.primary_trigger_risk);
+                const riskStyle = getRiskVisuals(item.primary_trigger_risk, item.risk_level);
                 const RiskIcon = riskStyle.icon;
-                const formattedDay = formatForecastDay(item.day, idx);
+                const formattedDay = formatForecastDay(item.date || item.day, idx);
 
                 return (
                   <div
@@ -840,6 +932,26 @@ export default function ForecastDashboard({ childName = 'Zeba', className = '' }
                       >
                         {item.primary_trigger_risk || 'Low / None observed.'}
                       </p>
+                      {Array.isArray(item.recommended_interventions) && item.recommended_interventions.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '4px' }}>
+                          {item.recommended_interventions.map((tip, tipIdx) => (
+                            <span
+                              key={tipIdx}
+                              style={{
+                                fontSize: '0.68rem',
+                                fontWeight: '700',
+                                padding: '2px 8px',
+                                borderRadius: '999px',
+                                background: 'rgba(255, 255, 255, 0.85)',
+                                color: '#0f766e',
+                                border: '1px solid #99f6e4'
+                              }}
+                            >
+                              {tip}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );

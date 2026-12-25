@@ -80,6 +80,7 @@ foreach ($envFiles as $ef) {
     }
 }
 
+// Determine Gemini API Key (never hardcode keys in source files)
 $geminiApiKey = getenv('GEMINI_API_KEY')
     ?: getenv('G_API_KEY')
     ?: ($envVars['GEMINI_API_KEY'] ?? ($envVars['G_API_KEY'] ?? ''));
@@ -89,8 +90,6 @@ if (empty($geminiApiKey)) {
         $geminiApiKey = GEMINI_API_KEY;
     } elseif (defined('G_API_KEY')) {
         $geminiApiKey = G_API_KEY;
-    } else {
-        $geminiApiKey = 'AIzaSyCBs07bOiXNo4Jdh214zoG3HdD29QSptL8';
     }
 }
 
@@ -138,7 +137,8 @@ if (file_exists($dedupLockFile) && !$isForce && !$isTest && !$isPreviewOnly) {
     }
 }
 
-// 3. Fetch Last 30 Days of Logs
+// 3. Fetch Last 90 Days (3 Months) of Logs
+$cutoffDate = date('Y-m-d', strtotime('-90 days'));
 $logs = [];
 try {
     $hasDailyLogs = false;
@@ -150,20 +150,27 @@ try {
     }
 
     if ($hasDailyLogs) {
-        $stmt = $pdo->query("
+        $stmt = $pdo->prepare("
             SELECT `date`, `sleep_hours`, `mood`, `medications`, `sensory_behaviors`, `interventions`
             FROM `daily_logs`
+            WHERE `date` >= ?
             ORDER BY `date` DESC
-            LIMIT 30
+            LIMIT 180
         ");
+        $stmt->execute([$cutoffDate]);
         while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $logs[] = [
                 'date' => $row['date'] ?? '',
                 'sleep_hours' => isset($row['sleep_hours']) ? (float)$row['sleep_hours'] : 0,
                 'overall_mood' => $row['mood'] ?? 'Calm',
+                'is_menstruating' => false,
+                'flow_intensity' => null,
                 'medications' => is_string($row['medications']) ? (json_decode($row['medications'], true) ?: [$row['medications']]) : ($row['medications'] ?? []),
                 'sensory_behaviors' => is_string($row['sensory_behaviors']) ? (json_decode($row['sensory_behaviors'], true) ?: [$row['sensory_behaviors']]) : ($row['sensory_behaviors'] ?? []),
-                'interventions' => is_string($row['interventions']) ? (json_decode($row['interventions'], true) ?: [$row['interventions']]) : ($row['interventions'] ?? [])
+                'interventions' => is_string($row['interventions']) ? (json_decode($row['interventions'], true) ?: [$row['interventions']]) : ($row['interventions'] ?? []),
+                'activities' => [],
+                'food' => [],
+                'notes' => ''
             ];
         }
     }
@@ -171,21 +178,43 @@ try {
     // Check z_logs table
     if (empty($logs)) {
         try {
-            $stmt = $pdo->query("
-                SELECT `log_date` as `date`, `sleep_hours`, `overall_mood`, `medications_json`, `sensory_behavior_json`, `interventions_json`, `notes`
+            $stmt = $pdo->prepare("
+                SELECT `log_date` as `date`, `sleep_hours`, `overall_mood`, `is_menstruating`, `flow_intensity`,
+                       `medications_json`, `sensory_behavior_json`, `interventions_json`,
+                       `activities_json`, `food_json`, `notes`
                 FROM `z_logs`
+                WHERE `log_date` >= ?
                 ORDER BY `log_date` DESC
-                LIMIT 30
+                LIMIT 180
             ");
-            while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $stmt->execute([$cutoffDate]);
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            if (empty($rows)) {
+                $stmt = $pdo->query("
+                    SELECT `log_date` as `date`, `sleep_hours`, `overall_mood`, `is_menstruating`, `flow_intensity`,
+                           `medications_json`, `sensory_behavior_json`, `interventions_json`,
+                           `activities_json`, `food_json`, `notes`
+                    FROM `z_logs`
+                    ORDER BY `log_date` DESC
+                    LIMIT 120
+                ");
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
+
+            foreach ($rows as $row) {
                 $logs[] = [
                     'date' => $row['date'] ?? '',
                     'sleep_hours' => isset($row['sleep_hours']) ? (float)$row['sleep_hours'] : 0,
-                    'overall_mood' => $row['overall_mood'] ?? 'Calm',
+                    'overall_mood' => $row['overall_mood'] ?? '',
+                    'is_menstruating' => !empty($row['is_menstruating']),
+                    'flow_intensity' => !empty($row['is_menstruating']) ? ($row['flow_intensity'] ?: 'Medium') : null,
                     'medications' => json_decode($row['medications_json'] ?: '[]', true) ?: [],
                     'sensory_behaviors' => json_decode($row['sensory_behavior_json'] ?: '[]', true) ?: [],
                     'interventions' => json_decode($row['interventions_json'] ?: '[]', true) ?: [],
-                    'notes' => $row['notes'] ?? ''
+                    'activities' => json_decode($row['activities_json'] ?: '[]', true) ?: [],
+                    'food' => json_decode($row['food_json'] ?: '[]', true) ?: [],
+                    'notes' => mb_substr(trim($row['notes'] ?? ''), 0, 220)
                 ];
             }
         } catch (Exception $e) {
@@ -196,35 +225,33 @@ try {
     usort($logs, function($a, $b) {
         return strcmp($b['date'], $a['date']);
     });
-    $logs = array_slice($logs, 0, 30);
 } catch (Exception $e) {
     forecast_cron_log("[ERROR] Database log fetch error: " . $e->getMessage());
 }
 
 $daysAnalyzed = count($logs);
-forecast_cron_log("Fetched {$daysAnalyzed} days of care logs for {$childName} (Age {$childAge}).");
+forecast_cron_log("Fetched {$daysAnalyzed} days (90-day / 3-month window) of care logs for {$childName} (Age {$childAge}).");
 
 // 4. Query Gemini API for 2-Paragraph Summary & Predictions
 $challengesListStr = !empty($activeChallenges) ? implode(', ', $activeChallenges) : 'sensory sensitivity and routine transitions';
-$systemPrompt = "You are an expert pediatric neurodivergent care specialist analyzing 30-day behavioral tracking logs for {$childName} (Age {$childAge}).\n"
-    . "MANDATORY CLINICAL DIRECTIVE:\n"
-    . "You must deeply synthesize BOTH the 30-day care tracking data AND her specific Clinical Diagnostic Summary ('{$diagnosticSummary}') and Active Clinical Challenges ({$challengesListStr}).\n"
-    . "DO NOT produce a generic summary. Address her specific clinical profile directly:\n"
-    . "1. Paragraph 1 (Autonomic Nervous System State): Explain exactly what is happening in her autonomic nervous system (sympathetic vs parasympathetic tone, sensory arousal, regulatory stability) in direct relation to her specific active challenges (" . (!empty($activeChallenges) ? implode(', ', array_slice($activeChallenges, 0, 3)) : 'sensory sensitivities') . ") and clinical background.\n"
-    . "2. Paragraph 2 (Tomorrow's Forecast & Prevention): Predict her approximate mood and hyperactivity risk for tomorrow, detailing specific trigger prevention strategies directly tailored to her active challenges ({$challengesListStr}).\n"
+$systemPrompt = "You are an expert pediatric neurodivergent care specialist analyzing 90-day (3-month) behavioral tracking logs for {$childName} (Age {$childAge}).\n"
+    . "CORE ANALYTICAL DIRECTIVE:\n"
+    . "USE (do NOT repeat or quote verbatim) her Diagnostic Summary and Active Clinical Challenges as an interpretive lens to analyze BOTH the 90-day baseline and the most recent 7-day behavioral shifts (sleep delta, overload days, menstrual cycle phase, diet/activities, sensory cues, effective calming tools, and notes).\n"
+    . "1. Paragraph 1 (Autonomic Nervous System State): Explain how her autonomic nervous system is currently functioning by comparing the last 7 days against the 90-day trajectory through the lens of her neurodevelopmental profile and active challenges ({$challengesListStr}). Do not quote her diagnostic text back word-for-word.\n"
+    . "2. Paragraph 2 (Tomorrow's Forecast & Prevention): Predict her likely mood and dysregulation risk for tomorrow based on recent shifts and weekday patterns, with concrete trigger prevention steps tied to her logged effective interventions.\n"
     . "Format the response as clean semantic HTML using <p>, <strong>, and inline styling tags. Do NOT wrap in markdown code blocks or html backticks.";
 
 $clinicalContext = [
     'student_name' => $childName,
     'age' => $childAge,
     'class' => $childClass,
-    'diagnostic_summary' => $diagnosticSummary,
-    'active_challenges' => $activeChallenges
+    'interpretive_diagnostic_context_do_not_quote_verbatim' => $diagnosticSummary,
+    'active_challenges_for_interpretation' => $activeChallenges
 ];
 
-$userContent = "Clinical Profile & Diagnostic Context:\n"
+$userContent = "Interpretive Clinical Lens (use to analyze, do not quote verbatim):\n"
     . json_encode($clinicalContext, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
-    . "\n\n30-Day Behavioral & Routine Care Tracking Logs (most recent first, {$daysAnalyzed} records):\n"
+    . "\n\n90-Day (3-Month) Behavioral & Routine Care Tracking Logs (most recent first, {$daysAnalyzed} records):\n"
     . json_encode($logs, JSON_UNESCAPED_UNICODE);
 
 $payload = [
@@ -248,13 +275,14 @@ $payload = [
 
 $payloadJson = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-$candidateModels = [
-    'gemini-3.8-flash',
-    'gemini-3.5-flash',
+$preferredModel = getenv('GEMINI_MODEL') ?: ($envVars['GEMINI_MODEL'] ?? null);
+$candidateModels = array_values(array_unique(array_filter([
+    $preferredModel,
     'gemini-3.5-flash-lite',
-    'gemini-3-flash-preview',
-    'gemini-2.5-flash'
-];
+    'gemini-3.5-flash',
+    'gemini-3.8-flash',
+    'gemini-3-flash-preview'
+])));
 
 $aiHtmlContent = '';
 $modelUsed = '';
@@ -294,19 +322,33 @@ if (!empty($geminiApiKey)) {
             }
         } else {
             forecast_cron_log("[WARN] Model {$model} returned HTTP {$httpCode}: " . substr($rawResponse ?: $curlError, 0, 150));
+            if ($httpCode === 401 || $httpCode === 403) {
+                forecast_cron_log("[ERROR] Gemini API key rejected (HTTP {$httpCode}). Stopping fallback retries.");
+                break;
+            }
         }
     }
 }
 
-// Fallback narrative if API is unreachable
+// Data-driven fallback narrative if API is unreachable or key is invalid
 if (empty($aiHtmlContent)) {
-    forecast_cron_log("[NOTICE] Using clinical heuristic fallback synthesis.");
+    forecast_cron_log("[NOTICE] Using data-driven clinical heuristic fallback synthesis.");
+    $recent7 = array_slice($logs, 0, 7);
+    $sleepAll = array_filter(array_column($logs, 'sleep_hours'), fn($v) => $v > 0);
+    $sleep7 = array_filter(array_column($recent7, 'sleep_hours'), fn($v) => $v > 0);
+    $avg90 = !empty($sleepAll) ? round(array_sum($sleepAll) / count($sleepAll), 1) : null;
+    $avg7 = !empty($sleep7) ? round(array_sum($sleep7) / count($sleep7), 1) : null;
+    $overload7 = count(array_filter($recent7, fn($l) => in_array($l['overall_mood'] ?? '', ['Sensory Overload', 'Aggressive'], true)));
     $topChallenges = !empty($activeChallenges) ? implode(', ', array_slice($activeChallenges, 0, 3)) : 'sensory sensitivity';
-    $diagSnippet = !empty($diagnosticSummary) ? " Reflecting her clinical diagnostic background (<em>" . htmlspecialchars(rtrim($diagnosticSummary, '.')) . "</em>), " : " ";
-    
-    $aiHtmlContent = "<p>Over the past {$daysAnalyzed} days, <strong>{$childName}</strong>'s autonomic nervous system shows an adaptable baseline while actively navigating clinical challenges including <strong>" . htmlspecialchars($topChallenges) . "</strong>.{$diagSnippet}when sleep is maintained near the optimal target and proactive sensory accommodations (such as deep pressure compression and calm sensory pacing) are implemented, her parasympathetic recovery accelerates and sympathetic arousal stabilizes.</p>"
-        . "<p><strong>Tomorrow's Prediction:</strong> Approximate mood is forecasted to be <strong>Calm & Regulated</strong> with low-to-moderate hyperactivity risk. Key trigger prevention focus: minimize unexpected sensory transitions, maintain predictable auditory accommodations, and reinforce scheduled calming routines before demanding tasks.</p>";
-    $modelUsed = 'Clinical Rule Engine (Offline Fallback)';
+    $sleepText = ($avg90 !== null && $avg7 !== null)
+        ? "Recent 7-day sleep averaged <strong>{$avg7}h</strong> compared with her 90-day baseline of <strong>{$avg90}h</strong>."
+        : "Sleep history is still accumulating across the 90-day window.";
+    $stateLabel = $overload7 >= 2 ? 'elevated sympathetic arousal' : ($overload7 === 1 ? 'moderate autonomic variability' : 'steady parasympathetic baseline');
+    $tomorrowMood = $overload7 >= 2 ? 'Sensitive / Elevated Arousal' : ($overload7 === 1 ? 'Sensitive / Calm' : 'Calm & Regulated');
+
+    $aiHtmlContent = "<p>Across <strong>{$daysAnalyzed}</strong> logged days in the 90-day trajectory, <strong>{$childName}</strong> demonstrates <strong>{$stateLabel}</strong> ({$overload7} overload days in the last 7 days). {$sleepText} Interpreted alongside her active challenges (<strong>" . htmlspecialchars($topChallenges) . "</strong>), proactive sensory pacing and consistent calming supports remain key to maintaining regulation.</p>"
+        . "<p><strong>Tomorrow's Prediction:</strong> Likely disposition is <strong>{$tomorrowMood}</strong>. Focus on early transition cues, reduced auditory load, and maintaining restorative sleep hygiene.</p>";
+    $modelUsed = 'Data-Driven Heuristic Engine (Gemini Offline)';
 }
 
 // 5. Construct Beautiful Pediatric HTML Email Template
